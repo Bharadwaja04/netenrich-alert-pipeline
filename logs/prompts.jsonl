@@ -7,3 +7,4 @@
 {"time": "2026-12-05T15:02:35", "prompt": " -"}
 {"time": "2026-12-05T15:04:15", "prompt": "Basically you have defined the columsn and categorical variables in the config.py and then in parsing , the retireved data is being cleaned , and then test_parser.py is checking for th enull, duplicates . Let us go for the next step as there is only 30mins"}
 {"time": "2026-12-05T15:08:48", "prompt": "Let us go with the Group warnings."}
+{"time": "2026-12-05T15:16:13", "prompt": "Make the github repo public and also please give me the architecutre diagram and also another .md file on all kinds of system design principles we have used . With how are the edge cases benign solved and all . Also create the proper README.md file"}

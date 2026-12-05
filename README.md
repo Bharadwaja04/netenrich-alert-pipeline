@@ -1,5 +1,21 @@
 # Alert ingestion and notification (Problem Q3)
 
+Saves a burst of alerts in batches, notifies once per problem, sends critical alerts first and
+makes customers take turns. Python and SQLite.
+
+- [Architecture diagrams](docs/ARCHITECTURE.md)
+- [System design principles and edge cases](docs/SYSTEM_DESIGN.md)
+- [Design decisions](docs/DESIGN.md)
+
+| File | Job |
+|---|---|
+| `parsing.py` | Validate and clean one alert |
+| `store.py` | Save, deduplicate, group |
+| `dispatcher.py` | Critical first, customers in turns |
+| `simulate.py`, `report.py` | Replay the 200,000 burst and summarise it |
+| `fairness.py` | Compare turns with first-in-first-out |
+| `config.py` | Constants |
+
 ## 1. Problem and my scope
 A monitoring platform receives alerts from 500 customers: about 500 a minute normally, and a
 burst of 200,000 in 5 minutes during an outage. No alert may be lost, on-call engineers must
@@ -140,3 +156,4 @@ Full prompts are in `logs/prompts.jsonl` (the first message is not there; the ho
 | 15:11 | Final review | Advisor: fairness was claimed but the burst never tested it; DESIGN.md and the README log were out of date | Advisor consult | Added fairness.py and fixed both documents |
 | 15:13 | Prove that taking turns matters | fairness.py compares turns with first-in-first-out | Ran it: worst quiet-customer delay 202.0 s with first-in-first-out, 2.1 s with turns | The 200k run alone did not prove fairness |
 | 15:13 | (process note) | To save time the AI wrote the dispatcher, simulator, report and grouping in large steps | Tests and runs | This skipped my step-by-step rule: I had not run or explained those pieces when they were committed |
+| 15:17 | Make the repo public; add architecture diagrams, a design principles and edge cases document, and a proper README | docs/ARCHITECTURE.md, docs/SYSTEM_DESIGN.md, README updates | Checked claims against code and tests; secret scan before push | Edge cases are marked tested, by design, partial or open, so unsolved ones are not claimed |
