@@ -25,6 +25,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 python -m pytest -q
 python simulate.py
+python fairness.py
 ```
 
 ## 3. Design
@@ -86,13 +87,24 @@ Before grouping, the same run produced 3,697 notifications (2,000 for the noisy 
 How to read the delays: they are on a **simulated clock** that moves in 0.75 s steps. 0.0 means
 "sent in the same step". They do not include processing or network time.
 
+### Does taking turns matter?
+Real output of `python3 fairness.py`:
+```
+2000 noisy criticals, then 20 quiet customers
+worst quiet delay, first-in-first-out: 202.0s
+worst quiet delay, taking turns:       2.1s
+```
+The 200,000 run above does not stress fairness, so this separate scenario does.
+It also shows the limit: the noisy customer's own 2,000 criticals cannot all meet 30 s.
+
 ## 5. How I checked correctness
 - 14 pytest tests: null, blank and wrong-type fields; resends; 1000 repeats; severity rising;
   same alert_id from two customers; a crash in the middle of a batch; notifier failure;
   critical order and customer turns; grouping.
 - The simulation checks generated = stored + rejected. The first run printed `lost: -2`:
   resent bad alerts were recorded twice. I wrote a failing test, then fixed it.
-- The AI consulted a reviewer model (advisor) before the problem choice and before the design.
+- The AI consulted a reviewer model (advisor) before the problem choice, before the design and
+  at final review.
 
 ## Known limits
 - A problem is never closed, so if it recovers and breaks again there is no new notification.
@@ -100,6 +112,8 @@ How to read the delays: they are on a **simulated clock** that moves in 0.75 s s
   miss the 30 s target at 10 sends a second.
 - A server added to an already sent group starts a new group.
 - One process and one SQLite file. The turn position is kept in memory.
+- Two identical malformed alerts are recorded as one rejected row: without valid fields
+  they cannot be told apart.
 - The group message stores one example server and a count.
 
 ## 6. What I would do with more time
@@ -122,4 +136,7 @@ Full prompts are in `logs/prompts.jsonl` (the first message is not there; the ho
 | 15:05 | Next step with about 30 minutes left | store.py: batch save and dedup in one transaction, 6 tests | Ran pytest (9 passed) and measured batched saves: 17753/s at batch 100, 48559/s at batch 500 | I described the tests as checking duplicates; corrected: parsing tests did not. Primary key is (customer_id, alert_id) so two customers can reuse an id |
 | 15:07 | Critical-first dispatcher, burst simulator, pandas report | dispatcher.py, simulate.py, report.py and tests | Ran 200k simulation: first run printed lost: -2; wrote a failing test, then fixed | AI bug: a resent bad alert was recorded twice in rejected. Made the raw payload unique there |
 | 15:09 | I chose grouping warnings over building the API next | Non-critical notifications wait 30 s and merge by customer, check and severity; 2 new tests | Ran pytest (14 passed) and the 200k simulation: notifications fell from 3697 to 819 | I chose to defer FastAPI so the flooding guarantee is handled first |
-| 15:10 | README, clean-clone check and secret scan | README with real output | Fresh clone with a new venv: 14 tests passed, same simulation numbers; grep found no keys or gmail addresses | README states there is no HTTP API and that delays are simulated |
+| 15:10 | README, clean-clone check and secret scan | README with real output | Fresh clone with a new venv: 14 tests passed and the same simulation numbers; grep found no keys or gmail addresses | Stated in README that there is no HTTP API and that delays are simulated |
+| 15:11 | Final review | Advisor: fairness was claimed but the burst never tested it; DESIGN.md and the README log were out of date | Advisor consult | Added fairness.py and fixed both documents |
+| 15:13 | Prove that taking turns matters | fairness.py compares turns with first-in-first-out | Ran it: worst quiet-customer delay 202.0 s with first-in-first-out, 2.1 s with turns | The 200k run alone did not prove fairness |
+| 15:13 | (process note) | To save time the AI wrote the dispatcher, simulator, report and grouping in large steps | Tests and runs | This skipped my step-by-step rule: I had not run or explained those pieces when they were committed |

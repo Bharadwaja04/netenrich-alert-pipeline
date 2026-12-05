@@ -5,7 +5,7 @@ Status: APPROVED at 15:00. Pandas is used only for the after-run report.
 ## Flow
 
 ```
-simulator -> POST /alerts (batch) -> validate -> SAVE in SQLite (one commit) -> reply
+simulator -> save_batch (batch) -> validate -> SAVE in SQLite (one commit) -> reply
                                         |              |
                                         |              +-> dedup by fingerprint -> notification queue
                                         +-> rejected table (with reason)
@@ -13,7 +13,7 @@ worker: pick critical first, take turns between customers -> notifier (prints to
 report (pandas): reads SQLite after a run -> counts and delays
 ```
 
-## API
+## API (planned, NOT built)
 
 `POST /alerts` with a JSON list. Fields: alert_id, customer_id, source, check, severity
 (critical | warning | info), message, timestamp.
@@ -54,7 +54,8 @@ check and severity are counted into it. Critical notifications never wait or gro
 | synchronous=FULL + fullfsync=1 (flushes the drive cache) | 266 /s |
 
 The burst needs about 667 alerts/s. With real power-loss safety, one commit per alert is
-too slow, so we commit one transaction per batch. Batch speed is not measured yet.
+too slow, so we commit one transaction per batch. Measured with fullfsync=1, 20000 alerts through
+save_batch: batch of 100 = 17753 /s, batch of 500 = 48559 /s (before grouping was added).
 
 ## Approaches considered
 
