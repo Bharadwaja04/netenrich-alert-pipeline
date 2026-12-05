@@ -84,6 +84,8 @@ Re-run on a fresh clone at 15:42:
 ```
 alerts generated: 200000, resent copies ignored: 3998
 stored: 199799, rejected: 201, lost: 0
+reason
+missing or empty field: customer_id    201
 notifications: 819, still unsent: 0
 problems covered by these notifications: 3697
                    count  median   max
@@ -138,8 +140,8 @@ The advisor was consulted before the problem choice, before the design and at fi
 
 ## 12. Process shortcuts
 To save time, the dispatcher, simulator, report and grouping were written in large steps,
-without the planned run-and-explain check after each piece. Questions on how they work were
-asked and answered afterwards. The transcript was exported once, near the end, instead of
+without the planned run-and-explain check after each piece. I asked the AI to explain them
+afterwards; explaining them back myself is still to be done as Round 2 preparation. The transcript was exported once, near the end, instead of
 after each phase.
 
 ## 13. With more time
