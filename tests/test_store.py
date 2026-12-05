@@ -48,10 +48,16 @@ def test_bad_alert_is_recorded_and_others_are_saved(db):
 
 
 def test_failure_in_the_middle_saves_nothing(db, monkeypatch):
-    def crash(db, alert):
+    def crash(db, alert, now):
         raise RuntimeError("crash")
 
     monkeypatch.setattr(store, "update_problem", crash)
     with pytest.raises(RuntimeError):
         store.save_batch(db, [alert("1")])
     assert count(db, "alerts") == 0
+
+
+def test_resent_bad_alert_is_recorded_once(db):
+    store.save_batch(db, [{"alert_id": "2"}])
+    store.save_batch(db, [{"alert_id": "2"}])
+    assert count(db, "rejected") == 1
