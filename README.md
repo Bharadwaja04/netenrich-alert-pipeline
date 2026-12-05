@@ -3,6 +3,7 @@
 Saves a burst of alerts in batches, notifies once per problem, sends critical alerts first and
 makes customers take turns. Python and SQLite.
 
+- [Full project report](docs/REPORT.md)
 - [Architecture diagrams](docs/ARCHITECTURE.md)
 - [System design principles and edge cases](docs/SYSTEM_DESIGN.md)
 - [Design decisions](docs/DESIGN.md)
@@ -157,3 +158,4 @@ Full prompts are in `logs/prompts.jsonl` (the first message is not there; the ho
 | 15:13 | Prove that taking turns matters | fairness.py compares turns with first-in-first-out | Ran it: worst quiet-customer delay 202.0 s with first-in-first-out, 2.1 s with turns | The 200k run alone did not prove fairness |
 | 15:13 | (process note) | To save time the AI wrote the dispatcher, simulator, report and grouping in large steps | Tests and runs | This skipped my step-by-step rule: I had not run or explained those pieces when they were committed |
 | 15:17 | Make the repo public; add architecture diagrams, a design principles and edge cases document, and a proper README | docs/ARCHITECTURE.md, docs/SYSTEM_DESIGN.md, README updates | Checked claims against code and tests; secret scan before push | Edge cases are marked tested, by design, partial or open, so unsolved ones are not claimed |
+| 15:42 | Write a start-to-end report with decisions and reasons, and commit | docs/REPORT.md | Fresh clone: 14 tests passed, simulation and fairness numbers matched | Report states process shortcuts and open gaps |
