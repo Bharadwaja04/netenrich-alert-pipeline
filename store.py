@@ -1,0 +1,77 @@
+"""Save alerts in SQLite and decide which ones need a notification."""
+import json
+import sqlite3
+import time
+
+from config import SEVERITIES
+from parsing import clean_alert
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS alerts (
+    customer_id TEXT, alert_id TEXT, source TEXT, check_name TEXT,
+    severity TEXT, message TEXT, timestamp TEXT, received REAL, raw TEXT,
+    PRIMARY KEY (customer_id, alert_id));
+CREATE TABLE IF NOT EXISTS rejected (reason TEXT, raw TEXT);
+CREATE TABLE IF NOT EXISTS problems (
+    customer_id TEXT, source TEXT, check_name TEXT, rank INTEGER, count INTEGER,
+    PRIMARY KEY (customer_id, source, check_name));
+CREATE TABLE IF NOT EXISTS notifications (
+    id INTEGER PRIMARY KEY, customer_id TEXT, source TEXT, check_name TEXT,
+    rank INTEGER, created REAL, sent REAL);
+"""
+
+
+def connect(path):
+    db = sqlite3.connect(path)
+    db.execute("PRAGMA journal_mode=WAL")
+    db.execute("PRAGMA synchronous=FULL")
+    db.execute("PRAGMA fullfsync=1")  # macOS: also flush the drive cache
+    db.execute("PRAGMA checkpoint_fullfsync=1")
+    db.executescript(SCHEMA)
+    return db
+
+
+def save_batch(db, raw_alerts):
+    """Save a whole batch in ONE transaction: all of it is saved, or none."""
+    result = {"accepted": 0, "duplicates": 0, "rejected": []}
+    with db:
+        for index, raw in enumerate(raw_alerts):
+            alert, reason = clean_alert(raw)
+            if alert is None:
+                db.execute("INSERT INTO rejected VALUES (?, ?)", (reason, json.dumps(raw)))
+                result["rejected"].append({"index": index, "reason": reason})
+            elif insert_alert(db, alert, raw):
+                update_problem(db, alert)
+                result["accepted"] += 1
+            else:
+                result["duplicates"] += 1
+    return result
+
+
+def insert_alert(db, alert, raw):
+    """Return False if this customer already sent this alert_id."""
+    cursor = db.execute(
+        "INSERT OR IGNORE INTO alerts VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (alert["customer_id"], alert["alert_id"], alert["source"], alert["check"],
+         alert["severity"], alert["message"], alert["timestamp"], time.time(),
+         json.dumps(raw)))
+    return cursor.rowcount == 1
+
+
+def update_problem(db, alert):
+    """Notify for a new problem, or when a known problem gets more severe."""
+    key = (alert["customer_id"], alert["source"], alert["check"])
+    rank = SEVERITIES.index(alert["severity"])  # 0 is the most urgent
+    row = db.execute(
+        "SELECT rank FROM problems WHERE customer_id=? AND source=? AND check_name=?",
+        key).fetchone()
+    if row is None:
+        db.execute("INSERT INTO problems VALUES (?, ?, ?, ?, 1)", (*key, rank))
+    else:
+        db.execute(
+            "UPDATE problems SET count = count + 1, rank = MIN(rank, ?) "
+            "WHERE customer_id=? AND source=? AND check_name=?", (rank, *key))
+    if row is None or rank < row[0]:
+        db.execute(
+            "INSERT INTO notifications (customer_id, source, check_name, rank, created) "
+            "VALUES (?, ?, ?, ?, ?)", (*key, rank, time.time()))
