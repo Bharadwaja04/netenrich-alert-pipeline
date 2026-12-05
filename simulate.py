@@ -50,9 +50,10 @@ def run(db, total):
     while True:  # burst is over: drain what is still waiting
         clock += 1 / config.SENDS_PER_SECOND
         sent_to = dispatcher.send_next(db, last, notify, now=clock)
-        if sent_to is None:
+        if sent_to is not None:
+            last = sent_to
+        elif db.execute("SELECT COUNT(*) FROM notifications WHERE sent IS NULL").fetchone()[0] == 0:
             return resent
-        last = sent_to
 
 
 if __name__ == "__main__":

@@ -10,3 +10,4 @@ BATCH_SIZE = 500
 CUSTOMERS = 500
 SENDS_PER_SECOND = 10  # assumption: how fast the notifier can send
 CRITICAL_DEADLINE_SECONDS = 30
+GROUP_WAIT_SECONDS = 30  # non-critical notifications wait this long to be grouped

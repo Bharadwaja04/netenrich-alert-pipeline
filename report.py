@@ -11,8 +11,9 @@ def show(db, sent_count):
           f"lost: {sent_count - stored - len(rejected)}")
     print(rejected["reason"].value_counts().to_string())
 
-    n = pd.read_sql("SELECT customer_id, rank, created, sent FROM notifications", db)
+    n = pd.read_sql("SELECT customer_id, rank, servers, created, sent FROM notifications", db)
     print(f"notifications: {len(n)}, still unsent: {n['sent'].isna().sum()}")
+    print(f"problems covered by these notifications: {n['servers'].sum()}")
     n["severity"] = n["rank"].map(dict(enumerate(config.SEVERITIES)))
     n["customer"] = n["customer_id"].eq("cust-000").map({True: "noisy", False: "others"})
     n["delay_s"] = n["sent"] - n["created"]

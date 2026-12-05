@@ -43,6 +43,9 @@ report (pandas): reads SQLite after a run -> counts and delays
 
 Fingerprint = customer_id + source + check.
 
+Grouping: a non-critical notification waits 30 s; further servers with the same customer,
+check and severity are counted into it. Critical notifications never wait or group.
+
 ## Scaling: measured on this Mac, 5000 inserts of 200-byte rows
 
 | SQLite setting | one commit per alert |

@@ -3,7 +3,7 @@ import json
 import sqlite3
 import time
 
-from config import SEVERITIES
+from config import GROUP_WAIT_SECONDS, SEVERITIES
 from parsing import clean_alert
 
 SCHEMA = """
@@ -17,7 +17,8 @@ CREATE TABLE IF NOT EXISTS problems (
     PRIMARY KEY (customer_id, source, check_name));
 CREATE TABLE IF NOT EXISTS notifications (
     id INTEGER PRIMARY KEY, customer_id TEXT, source TEXT, check_name TEXT,
-    rank INTEGER, created REAL, sent REAL);
+    rank INTEGER, servers INTEGER, created REAL, send_after REAL, sent REAL);
+CREATE INDEX IF NOT EXISTS grouping ON notifications (customer_id, check_name, rank, sent);
 CREATE INDEX IF NOT EXISTS pending ON notifications (sent, rank, customer_id, id);
 """
 
@@ -74,6 +75,22 @@ def update_problem(db, alert, now):
             "UPDATE problems SET count = count + 1, rank = MIN(rank, ?) "
             "WHERE customer_id=? AND source=? AND check_name=?", (rank, *key))
     if row is None or rank < row[0]:
-        db.execute(
-            "INSERT INTO notifications (customer_id, source, check_name, rank, created) "
-            "VALUES (?, ?, ?, ?, ?)", (*key, rank, now))
+        queue_notification(db, key, rank, now)
+
+
+def queue_notification(db, key, rank, now):
+    """Critical goes alone and at once. Others join a waiting group for the same check."""
+    customer_id, source, check = key
+    critical = rank == 0
+    if not critical:
+        cursor = db.execute(
+            "UPDATE notifications SET servers = servers + 1 "
+            "WHERE customer_id=? AND check_name=? AND rank=? AND sent IS NULL",
+            (customer_id, check, rank))
+        if cursor.rowcount:
+            return
+    send_after = now if critical else now + GROUP_WAIT_SECONDS
+    db.execute(
+        "INSERT INTO notifications "
+        "(customer_id, source, check_name, rank, servers, created, send_after) "
+        "VALUES (?, ?, ?, ?, 1, ?, ?)", (customer_id, source, check, rank, now, send_after))
